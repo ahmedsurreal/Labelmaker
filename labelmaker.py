@@ -15,6 +15,27 @@ ID_TEXT_SIZE = 17      # fixed font size for legibility (optimized for 180dpi)
 MIN_FONT_SIZE = 13     # minimum readable font size
 LINE_SPACING = 2       # minimal spacing between wrapped lines
 
+import sys
+import os
+from PIL import ImageFont
+
+def resource_path(relative_path):
+    """
+    Get absolute path to resource, works for dev and PyInstaller.
+    """
+    if hasattr(sys, "_MEIPASS"):
+        return os.path.join(sys._MEIPASS, relative_path)
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), relative_path)
+
+def load_truetype(size):
+    font_path = resource_path(os.path.join("fonts", "DejaVuSans.ttf"))
+
+    if not os.path.exists(font_path):
+        raise RuntimeError(f"Required font not found: {font_path}")
+
+    return ImageFont.truetype(font_path, size)
+
+
 def crop_whitespace(img):
     bg = Image.new(img.mode, img.size, "white")
     diff = ImageChops.difference(img, bg)
@@ -42,19 +63,6 @@ def get_text_size(draw, text, font):
         return bbox[2] - bbox[0], bbox[3] - bbox[1]
     except Exception:
         return draw.textsize(text, font=font)
-
-def load_truetype(size):
-    """
-    Load a bundled font from disk.
-    This guarantees identical output on all machines.
-    """
-    base_dir = os.path.dirname(os.path.abspath(__file__))
-    font_path = os.path.join(base_dir, "fonts", "DejaVuSans.ttf")
-
-    if not os.path.exists(font_path):
-        raise RuntimeError(f"Required font not found: {font_path}")
-
-    return ImageFont.truetype(font_path, size)
 
 def wrap_text(text, draw, font, max_width):
     """Word-wrap text to fit the label width."""
