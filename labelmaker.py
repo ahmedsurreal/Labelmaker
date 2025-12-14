@@ -21,6 +21,21 @@ def crop_whitespace(img):
     bbox = diff.getbbox()
     return img.crop(bbox) if bbox else img
 
+"""def draw_bold_text(draw, xy, text, font, fill="black", weight=1):
+    x, y = xy
+    for dx in range(-weight, weight + 1):
+        for dy in range(-weight, weight + 1):
+            if dx == 0 and dy == 0:
+                continue
+            draw.text((x + dx, y + dy), text, fill=fill, font=font)
+    draw.text((x, y), text, fill=fill, font=font)
+    """
+
+def draw_bold_text(draw, xy, text, font, fill="black", weight=None):
+    x, y = xy
+    draw.text((x, y), text, fill=fill, font=font)
+    draw.text((x + 1, y), text, fill=fill, font=font)
+
 def get_text_size(draw, text, font):
     try:
         bbox = draw.textbbox((0, 0), text, font=font)
@@ -29,20 +44,17 @@ def get_text_size(draw, text, font):
         return draw.textsize(text, font=font)
 
 def load_truetype(size):
-    """Load a clean sans-serif font with fallbacks."""
-    preferred_fonts = [
-        "DejaVuSans-Bold.ttf",   # very legible and usually available
-        "DejaVuSans.ttf",
-        "Arial.ttf",
-        "LiberationSans-Regular.ttf"
-    ]
-    for name in preferred_fonts:
-        try:
-            return ImageFont.truetype(name, size)
-        except Exception:
-            continue
-    # Fallback: built-in default
-    return ImageFont.load_default()
+    """
+    Load a bundled font from disk.
+    This guarantees identical output on all machines.
+    """
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    font_path = os.path.join(base_dir, "fonts", "DejaVuSans.ttf")
+
+    if not os.path.exists(font_path):
+        raise RuntimeError(f"Required font not found: {font_path}")
+
+    return ImageFont.truetype(font_path, size)
 
 def wrap_text(text, draw, font, max_width):
     """Word-wrap text to fit the label width."""
@@ -137,7 +149,8 @@ def generate_labels():
             font = load_truetype(ID_TEXT_SIZE)
             draw = ImageDraw.Draw(label_img)
             lines = wrap_text(code, draw, font, TARGET_WIDTH)
-            _, line_height = get_text_size(draw, "A", font)
+            ascent, descent = font.getmetrics()
+            line_height = ascent + descent
             block_height = len(lines) * (line_height + LINE_SPACING)
             new_h = label_img.height + block_height + 6
             combined = Image.new("RGB", (TARGET_WIDTH, new_h), "white")
@@ -147,7 +160,14 @@ def generate_labels():
             for line in lines:
                 text_w, _ = get_text_size(draw, line, font)
                 text_x = (TARGET_WIDTH - text_w) // 2
-                draw.text((text_x, y_cursor), line, fill="black", font=font)
+                draw_bold_text(
+                    draw,
+                    (text_x, y_cursor),
+                    line,
+                    font,
+                    fill="black",
+                    weight=1  # increase to 2 if printer is very light
+                )
                 y_cursor += line_height + LINE_SPACING
             label_img = combined
 
